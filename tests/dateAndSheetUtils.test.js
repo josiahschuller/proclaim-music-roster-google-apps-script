@@ -85,6 +85,36 @@ test('bulk sync row selection filters by service ID and start date', () => {
   assert.throws(() => apps.evaluate('getRosterRowsForSync("16/02/2025", "09/02/2025")'), /later than the start date/);
 });
 
+test('song sync accepts a non-Sunday service date', () => {
+  const apps = loadAppsScript(['config.js', 'dateUtils.js', 'myLogger.js', 'syncWorshipTools.js'], {
+    ROSTER_TABLE: {
+      getIndexForValue: () => 1,
+      getColumnIndex: column => ({ Date: 0, 'WorshipTools ID': 1, 'Song 1': 2, 'Song 2': 3, 'Song 3': 4, 'Song 4': 5, 'Song 5': 6 })[column],
+      values: [['Date', 'WorshipTools ID', 'Song 1'], ['10/02/2025', 'service-id', '']],
+    },
+    SONGS_TABLE: {},
+    WorshipToolsAPI: function () {},
+  });
+
+  assert.match(apps.evaluate('syncSongsToWorshipTools("10/02/2025", "token")'), /No songs with WorshipTools IDs found to sync/);
+});
+
+test('song sync date prompt accepts non-Sundays while people sync remains Sunday-only', () => {
+  const apps = loadAppsScript(['config.js', 'dateUtils.js', 'menu.js']);
+  const prompts = ['10/02/2025', 'token'];
+  const ui = {
+    Button: { OK: 'OK' },
+    ButtonSet: { OK_CANCEL: 'OK_CANCEL' },
+    prompt: () => ({ getSelectedButton: () => 'OK', getResponseText: () => prompts.shift() }),
+    alert() {},
+  };
+
+  apps.context.ui = ui;
+  assert.equal(apps.evaluate('promptSyncInputs(ui, "Song sync", false, false).dateText'), '10/02/2025');
+  prompts.unshift('10/02/2025');
+  assert.equal(apps.evaluate('promptSyncInputs(ui, "People sync", false)'), null);
+});
+
 test('email recipients are deduplicated and To takes precedence over Cc', () => {
   const apps = loadAppsScript(['config.js', 'generateWeeklyEmail.js']);
   apps.context.getEmailAddresses = name => ({

@@ -90,7 +90,6 @@ function syncAllSongsToWorshipTools(bearerToken, startDateString, endDateString)
 /** Replace the songs on a service cuelist with the rostered songs. */
 function syncSongsToWorshipTools(dateString, bearerToken) {
   const date = parseDateString(dateString);
-  if (!isSunday(date)) throw new RangeError('Song sync date must be a Sunday.');
   const wt = new WorshipToolsAPI(bearerToken);
   const logger = new MyLogger();
   const errors = [];
