@@ -18,10 +18,12 @@ function promptText(ui, title, message) {
   return result.getSelectedButton() === ui.Button.OK ? result.getResponseText().trim() : null;
 }
 
-function promptSyncInputs(ui, title, allowBlankDate) {
+function promptSyncInputs(ui, title, allowBlankDate, requireSunday = true) {
   const datePrompt = allowBlankDate
     ? 'Enter a starting date (DD/MM/YYYY), or leave blank to sync all weeks:'
-    : 'Enter the date of the Sunday to sync (DD/MM/YYYY):';
+    : requireSunday
+      ? 'Enter the date of the Sunday to sync (DD/MM/YYYY):'
+      : 'Enter the service date to sync (DD/MM/YYYY):';
   const dateText = promptText(ui, title, datePrompt);
   if (dateText === null) return null;
 
@@ -33,7 +35,7 @@ function promptSyncInputs(ui, title, allowBlankDate) {
       ui.alert(error.message);
       return null;
     }
-    if (!allowBlankDate && !isSunday(date)) {
+    if (!allowBlankDate && requireSunday && !isSunday(date)) {
       ui.alert('Please enter a valid Sunday date in DD/MM/YYYY format.');
       return null;
     }
@@ -101,7 +103,7 @@ function syncAllSongsToWorshipToolsMenu() { runBulkSyncMenu('MULTI: Sync songs t
 
 function runSingleSyncMenu(title, syncFunction) {
   const ui = SpreadsheetApp.getUi();
-  const inputs = promptSyncInputs(ui, title, false);
+  const inputs = promptSyncInputs(ui, title, false, syncFunction !== syncSongsToWorshipTools);
   if (!inputs) return;
   if (syncFunction === syncSongsToWorshipTools && !confirmSongReplacement(ui)) return;
   ui.alert('Sync complete', syncFunction(inputs.dateText, inputs.token), ui.ButtonSet.OK);
@@ -109,7 +111,7 @@ function runSingleSyncMenu(title, syncFunction) {
 
 function runBulkSyncMenu(title, syncFunction) {
   const ui = SpreadsheetApp.getUi();
-  const inputs = promptSyncInputs(ui, title, true);
+  const inputs = promptSyncInputs(ui, title, true, syncFunction !== syncAllSongsToWorshipTools);
   if (!inputs) return;
   if (syncFunction === syncAllSongsToWorshipTools && !confirmSongReplacement(ui)) return;
   ui.alert('Sync complete', syncFunction(inputs.token, inputs.dateText, inputs.endDateText), ui.ButtonSet.OK);
